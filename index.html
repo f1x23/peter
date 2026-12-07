@@ -11,10 +11,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:#14303d;font-family:'S
 h1{margin:0;font-size:clamp(1.4rem,5vw,2.5rem);letter-spacing:2px;color:#ffdd59}
 p{margin:5px 12px 0;font-size:1.05rem;color:#ff8f8f}
 #bubble{position:absolute;left:50%;top:38%;transform:translateX(-50%);background:#fff;color:#c0392b;padding:8px 16px;border-radius:18px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+#mus{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:1.3rem;cursor:pointer}
+#mus:focus-visible{outline:3px solid #ffdd59;outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="info"><h1>Vesele praznike in srečno 2027!</h1><p>Vse se je sfižilo. Klikni za še več skakanja.</p></div>
+<div id="info"><h1>Vesele praznike in srečno 2027!</h1><p>Vse se je sfižilo. Klikni kamorkoli za glasbo in skok.</p></div>
+<button id="mus" aria-label="Glasba vklopljena ali izklopljena">🔇</button>
 <div id="bubble">Ho ho ho! Na zdravje!</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -135,6 +138,35 @@ const snowMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
   vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=k/-mv.z;gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`void main(){float d=length(gl_PointCoord-0.5);if(d>0.5)discard;gl_FragColor=vec4(1.0,1.0,1.0,0.85);}`});
 const snow=new THREE.Points(sg,snowMat);snow.frustumCulled=false;scene.add(snow);
+
+// Glasba: Jingle Bells (ljudska melodija v javni lasti), sintetizirana z Web Audio
+let ac,mg;
+const A=[[4,1],[4,1],[4,2],[4,1],[4,1],[4,2],[4,1],[7,1],[0,1.5],[2,.5],[4,4]];
+const B1=[[5,1],[5,1],[5,1.5],[5,.5],[5,1],[4,1],[4,1],[4,.5],[4,.5]];
+const MEL=[...A,...B1,[4,1],[2,1],[2,1],[4,1],[2,2],[7,2],...A,...B1,[7,1],[7,1],[5,1],[2,1],[0,4]];
+function tone(fr,ty,vol,at,len){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=fr;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.01);g.gain.exponentialRampToValueAtTime(.001,at+len);
+  o.connect(g);g.connect(mg);o.start(at);o.stop(at+len+.05);
+}
+function playLoop(){
+  const b=0.27;let at=ac.currentTime+0.1,beat=0;
+  MEL.forEach(([n,d])=>{
+    const f=523.25*Math.pow(2,n/12),len=Math.max(d*b,.4);
+    tone(f,'triangle',.5,at,len);tone(f*2,'sine',.15,at,len);
+    if(beat%4===0)tone(((beat/4)%2)?98:130.81,'sine',.45,at,b*4);
+    at+=d*b;beat+=d;
+  });
+  setTimeout(playLoop,Math.max(0,(at-ac.currentTime-0.2)*1000));
+}
+const mb=document.getElementById('mus');let muted=false;
+function startMus(){
+  if(ac){if(ac.state==='suspended')ac.resume();return}
+  try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  mg=ac.createGain();mg.gain.value=.25;mg.connect(ac.destination);playLoop();mb.textContent='🔊';
+}
+mb.addEventListener('click',e=>{e.stopPropagation();if(!ac){startMus();return}muted=!muted;mg.gain.setTargetAtTime(muted?0:.25,ac.currentTime,.05);mb.textContent=muted?'🔇':'🔊'});
+addEventListener('pointerdown',e=>{if(e.target!==mb)startMus()});
 
 // Interakcija
 let jump=-1,mx=0;const bubble=document.getElementById('bubble');
