@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vesele praznike!</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;overflow:hidden;background:#14303d;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+#info{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));width:100%;text-align:center;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.6);pointer-events:none}
+h1{margin:0;font-size:clamp(1.4rem,5vw,2.5rem);letter-spacing:2px;color:#ffdd59}
+p{margin:5px 12px 0;font-size:1.05rem;color:#ff8f8f}
+#bubble{position:absolute;left:50%;top:38%;transform:translateX(-50%);background:#fff;color:#c0392b;padding:8px 16px;border-radius:18px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="info"><h1>Vesele praznike in srečno 2027!</h1><p>Vse se je sfižilo. Klikni za še več skakanja.</p></div>
+<div id="bubble">Ho ho ho! Na zdravje!</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x14303d);
+scene.fog=new THREE.Fog(0x14303d,14,42);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,60);
+const renderer=new THREE.WebGLRenderer({antialias:devicePixelRatio<1.5,powerPreference:'high-performance'});
+let pr=Math.min(devicePixelRatio,1.5);
+renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdcecff,0x7a8fa5,1.0));
+const sun=new THREE.DirectionalLight(0xfff0d0,0.7);sun.position.set(5,10,6);scene.add(sun);
+
+const L=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
+const red=L(0xd63031),white=L(0xffffff),skin=L(0xffc9a0),black=L(0x222222),gold=L(0xf1c40f),
+      brown=L(0x7a4e26),green=L(0x1e6b3a),snowM=L(0xf4f9ff),fur=L(0xa0693a),dark=L(0x6b4423);
+const Sph=(r,w=10,h=8)=>new THREE.SphereGeometry(r,w,h),Cyl=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s),Cone=(r,h,s=10)=>new THREE.ConeGeometry(r,h,s);
+function add(p,g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o}
+
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+
+add(scene,new THREE.CircleGeometry(60,32),snowM).rotation.x=-Math.PI/2;
+
+const dummy=new THREE.Object3D();
+function inst(geo,mat,list){
+  const m=new THREE.InstancedMesh(geo,mat,list.length);
+  list.forEach((d,i)=>{dummy.position.set(d[0],d[1],d[2]);dummy.scale.set(d[3],d[4],d[5]);dummy.rotation.y=d[6]||0;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});
+  m.frustumCulled=false;scene.add(m);return m;
+}
+
+const trees=[],piles=[],CELL=5.5,R=32,CLEAR=12;
+for(let gx=-R;gx<=R;gx+=CELL)for(let gz=-R;gz<=R;gz+=CELL){
+  const x=gx+(rnd()-.5)*CELL*.8,z=gz+(rnd()-.5)*CELL*.8,d=Math.hypot(x,z);
+  if(d<CLEAR||d>R)continue;
+  const s=0.8+rnd()*0.8;trees.push([x,0,z,s,s,s,rnd()*6]);
+  if(rnd()<0.5)piles.push([x+(rnd()-.5)*1.6,-0.25*s,z+(rnd()-.5)*1.6,(0.7+rnd()*0.8)*s,0.4*s,(0.7+rnd()*0.8)*s]);
+}
+for(let i=0;i<28;i++){
+  const a=rnd()*6.283,d=3.5+rnd()*7;
+  const s=0.6+rnd()*1.4;piles.push([Math.cos(a)*d,-0.15*s,Math.sin(a)*d,s*1.3,s*0.45,s]);
+}
+// Vsa drevesa so instance; shranimo mreže, da jih vsako sličico plešemo posamično
+const treeMeshes=[inst(Cyl(0.18,0.25,1,6).translate(0,0.5,0),brown,trees)];
+[[1.5,2.2,1.5],[1.15,1.9,2.5],[0.8,1.6,3.4]].forEach(([r,h,y])=>{
+  treeMeshes.push(inst(Cone(r,h,8).translate(0,y,0),green,trees));
+  treeMeshes.push(inst(Cone(r*0.82,h*0.7,8).translate(0,y+0.28,0),snowM,trees));
+});
+inst(Sph(1,8,6),snowM,piles);
+
+// Božiček
+const santa=new THREE.Group();
+[-1,1].forEach(s=>{add(santa,Cyl(0.2,0.2,0.8),red,s*0.27,0.6,0);add(santa,Cyl(0.23,0.25,0.35),black,s*0.27,0.18,0.04)});
+add(santa,Cyl(0.5,0.75,1.5),red,0,1.55,0);
+add(santa,Cyl(0.8,0.8,0.14),white,0,0.85,0);
+add(santa,Cyl(0.69,0.69,0.2),black,0,1.2,0);
+add(santa,new THREE.BoxGeometry(0.3,0.28,0.08),gold,0,1.2,0.69);
+add(santa,new THREE.BoxGeometry(0.14,1.4,0.06),white,0,1.5,0.6);
+add(santa,Sph(0.4,12,10),skin,0,2.6,0);
+[-1,1].forEach(s=>{add(santa,Sph(0.05,6,6),black,s*0.15,2.68,0.35);add(santa,Sph(0.1,8,6),white,s*0.1,2.5,0.38)});
+add(santa,Sph(0.07,8,6),L(0xff9a9a),0,2.58,0.4);
+add(santa,Sph(0.38,12,10),white,0,2.3,0.18,1,1.05,0.7);
+const hat=new THREE.Group();hat.position.set(0,2.85,0);hat.rotation.z=-0.3;santa.add(hat);
+add(hat,Cone(0.42,0.85),red,0,0.45,0);add(hat,Cyl(0.44,0.44,0.16),white);add(hat,Sph(0.12),white,0,0.9,0);
+function arm(side){
+  const p=new THREE.Group();p.position.set(side*0.62,2.1,0);
+  add(p,Cyl(0.14,0.13,0.9),red,0,-0.45,0);add(p,Cyl(0.15,0.15,0.1),white,0,-0.85,0);add(p,Sph(0.15),white,0,-0.95,0);
+  santa.add(p);return p;
+}
+const armWave=arm(-1),armDrink=arm(1);
+const glass=new THREE.Group();glass.position.set(0,-0.95,0);armDrink.add(glass);
+const glM=L(0xdddddd,{transparent:true,opacity:.5});
+add(glass,Cyl(0.015,0.015,0.22,6),glM,0,0.11,0);add(glass,Cyl(0.07,0.07,0.015,8),glM);
+add(glass,Cyl(0.12,0.05,0.22,10),glM,0,0.33,0);add(glass,Cyl(0.105,0.052,0.12,10),L(0x8e1b3a),0,0.29,0);
+santa.position.set(-1.8,0,0);santa.rotation.y=0.7;scene.add(santa);
+
+// Jelenček
+const deer=new THREE.Group(),legs=[];
+add(deer,Sph(0.6,12,10),fur,0,1.4,0,0.8,0.75,1.4);
+add(deer,Sph(0.1,6,6),white,0,1.5,-0.85);
+[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{
+  const l=new THREE.Group();l.position.set(sx*0.3,1.05,sz*0.55);
+  add(l,Cyl(0.09,0.07,1,6),dark,0,-0.5,0);add(l,Cyl(0.08,0.09,0.12,6),black,0,-1,0);deer.add(l);legs.push(l);
+});
+add(deer,Cyl(0.17,0.24,0.9),fur,0,1.85,0.75).rotation.x=0.52;
+const head=new THREE.Group();head.position.set(0,2.25,1.05);deer.add(head);
+add(head,Sph(0.27,10,8),fur,0,0,0,0.9,1,1.2);
+add(head,Sph(0.16,8,6),fur,0,-0.1,0.28);
+add(head,Sph(0.09,8,6),L(0xff2020,{emissive:0xff2020}),0,-0.07,0.42);
+[-1,1].forEach(s=>{
+  add(head,Sph(0.045,6,6),black,s*0.14,0.08,0.2);
+  add(head,Cone(0.08,0.3,6),fur,s*0.2,0.25,-0.1).rotation.z=-s*0.9;
+  const a=new THREE.Group();a.position.set(s*0.12,0.25,-0.05);a.rotation.z=-s*0.4;head.add(a);
+  add(a,Cyl(0.025,0.04,0.7,5),brown,0,0.35,0);
+  [0.3,0.55].forEach(y=>{const p=add(a,Cyl(0.02,0.03,0.3,5),brown,s*0.1,y+0.1,0);p.rotation.z=-s*0.8});
+});
+deer.position.set(1.9,0,0.2);deer.rotation.y=-1.25;scene.add(deer);
+
+// Darila, ki krožijo po prostoru (vsako po svoji nagnjeni orbiti)
+const gifts=[],gcol=[0xe74c3c,0x3498db,0xf1c40f,0x2ecc71,0x9b59b6,0xe67e22];
+const gbox=new THREE.BoxGeometry(.5,.5,.5),rb1=new THREE.BoxGeometry(.54,.1,.54),rb2=new THREE.BoxGeometry(.1,.54,.54);
+for(let i=0;i<40;i++){
+  const g=new THREE.Group();add(g,gbox,L(gcol[i%6]));add(g,rb1,gold);add(g,rb2,gold);
+  g.userData={r:2+rnd()*7,sp:(0.8+rnd()*2)*(i%2?1:-1),tilt:rnd()*3.14,yaw:rnd()*3.14,ph:rnd()*6.28};
+  scene.add(g);gifts.push(g);
+}
+
+// Sneg
+const N=1200,sg=new THREE.BufferGeometry(),sp=new Float32Array(N*3),ss=new Float32Array(N);
+for(let i=0;i<N;i++){sp[i*3]=(rnd()-.5)*36;sp[i*3+1]=rnd()*16;sp[i*3+2]=(rnd()-.5)*36;ss[i]=rnd()}
+sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+sg.setAttribute('seed',new THREE.BufferAttribute(ss,1));
+const snowMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  uniforms:{t:{value:0},k:{value:innerHeight*pr*0.12}},
+  vertexShader:`attribute float seed;uniform float t,k;
+  void main(){vec3 p=position;p.y=mod(p.y-t*(1.0+seed*0.9),16.0);p.x+=sin(t*0.7+seed*20.0)*0.4;
+  vec4 mv=modelViewMatrix*vec4(p,1.0);gl_PointSize=k/-mv.z;gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`void main(){float d=length(gl_PointCoord-0.5);if(d>0.5)discard;gl_FragColor=vec4(1.0,1.0,1.0,0.85);}`});
+const snow=new THREE.Points(sg,snowMat);snow.frustumCulled=false;scene.add(snow);
+
+// Interakcija
+let jump=-1,mx=0;const bubble=document.getElementById('bubble');
+addEventListener('click',()=>{if(jump<0){jump=0;bubble.style.opacity=1;setTimeout(()=>bubble.style.opacity=0,1800)}});
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-0.5});
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);snowMat.uniforms.k.value=innerHeight*pr*0.12}
+addEventListener('resize',resize);
+
+let q=0,acc=0,frames=0;
+function lowerQuality(){if(q>=2)return;q++;pr=q===1?1:0.7;sg.setDrawRange(0,q===1?700:350);resize()}
+
+// Mesta za teleportacijo božička
+const spot=k=>{const a=k*2.4,r=2+((k*1.7)%4.5);return [Math.cos(a)*r,Math.sin(a)*r]};
+const eu=new THREE.Euler(),v3=new THREE.Vector3(),TAU=Math.PI*2;
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+let hs=0;
+
+const clock=new THREE.Clock();let t=0,cam=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.1);t+=dt;
+  acc+=dt;if(++frames===60){if(acc/60>0.03)lowerQuality();acc=0;frames=0}
+  snowMat.uniforms.t.value=t;
+
+  // Drevesa: vsako pleše po svojem ritmu (frekvenca in faza iz indeksa)
+  for(let i=0;i<trees.length;i++){
+    const d=trees[i],f=2+((i*0.37)%3.2),ph=i*1.7,s=d[3],w=Math.sin(t*f*2+ph);
+    dummy.position.set(d[0],Math.max(0,w)*1.3*s,d[2]);
+    dummy.rotation.set(Math.sin(t*f+ph)*0.6,d[6]+t*f*((i%3)-1)*1.5,Math.cos(t*f+ph)*0.6);
+    dummy.scale.set(s*(1+0.4*w),s*(1-0.4*w),s*(1+0.4*w));
+    dummy.updateMatrix();
+    for(const m of treeMeshes)m.setMatrixAt(i,dummy.matrix);
+  }
+  for(const m of treeMeshes)m.instanceMatrix.needsUpdate=true;
+
+  // Božiček: vrtenje, deformacija, teleportacija (cikel 9 s)
+  const T=4.5,c=Math.floor(t/T),p=(t%T)*2;
+  const d=Math.pow((Math.sin(t*1.05)+1)/2,1.5);
+  armDrink.rotation.x=-0.8-1.5*d;
+  glass.rotation.x=-armDrink.rotation.x-0.7*d;
+  armWave.rotation.z=-2.3+Math.sin(t*5)*0.35;
+  let g=1;
+  if(p>=5&&p<5.5)g=1-(p-5)/0.5;
+  else if(p>=5.5&&p<6.2){const x=(p-5.5)/0.7-1;g=1+2.70158*x*x*x+1.70158*x*x}
+  const amp=p<5?0.8:0.4,w=Math.sin(t*11);
+  santa.scale.set(g*(1+amp*w),g*(1-amp*w+0.1*Math.sin(t*2.3)),g*(1+amp*0.5*Math.sin(t*4.1)));
+  santa.rotation.y=0.7+(p<4?ease(p/4)*TAU*8:0)+Math.sin(t*4)*0.4;
+  santa.rotation.z=Math.sin(t*7)*(p<5?1.2:0.3);
+  const sp0=spot(p<5.5?c:c+1);
+  let jy=0;
+  if(jump>=0){jump+=dt*2;jy=Math.sin(jump*Math.PI)*1.4;if(jump>=1)jump=-1}
+  santa.position.set(sp0[0],jy,sp0[1]);
+
+  // Jelenček: skače, vsakih 10 s zleti v krogu, glava se vrti
+  const dp=t%6,fw=dp>1.5?Math.sin(Math.min((dp-1.5)/4.5,1)*Math.PI):0,fa=Math.min(1,fw*2);
+  const hop=Math.abs(Math.sin(t*3.5))*0.25*(1-fa);
+  const o=t*2.6;
+  deer.position.set(1.9+fa*Math.sin(o)*7,hop+fa*(4.5+Math.sin(t*3)*2.5)+jy,0.2+fa*(Math.cos(o)-1)*7);
+  deer.rotation.y=-1.25+fa*t*3;
+  deer.rotation.z=Math.sin(t*3.5)*0.06+fa*Math.sin(t*5)*0.9;deer.rotation.x=fa*Math.sin(t*4)*0.8;
+  const spin=(t%3)>1;
+  hs+=dt*(spin?26:0);
+  if(!spin)hs+=(Math.round(hs/TAU)*TAU-hs)*Math.min(dt*4,1);
+  head.rotation.y=hs;
+  head.rotation.x=Math.sin(t*3.5)*0.15;
+  for(let i=0;i<4;i++)legs[i].rotation.x=Math.sin(t*(7+fa*8)+(i%2)*Math.PI)*(0.5+fa*0.4);
+
+  // Darila na orbitah
+  for(const gf of gifts){
+    const u=gf.userData,a=t*u.sp+u.ph;
+    v3.set(Math.cos(a)*u.r*(1+0.4*Math.sin(t*1.7+u.ph*3)),0,Math.sin(a)*u.r*(1+0.4*Math.sin(t*1.7+u.ph*3))).applyEuler(eu.set(u.tilt,u.yaw,0));
+    gf.position.set(v3.x,v3.y+5.5,v3.z);
+    gf.rotation.set(t*3+u.ph,t*2,0);gf.scale.setScalar(1+0.7*Math.sin(t*3+u.ph));
+  }
+
+  cam+=(mx*1.6-cam)*Math.min(dt*4,1);
+  const ca=cam+t*0.25;camera.position.set(Math.sin(ca)*10+Math.sin(t*23)*0.08,3.6+Math.sin(t*0.9)*2.5+Math.sin(t*31)*0.08,Math.cos(ca)*10);
+  camera.lookAt(0,2.2,0);
+  scene.background.setHSL((t*0.06)%1,0.55,0.16);scene.fog.color.copy(scene.background);renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
